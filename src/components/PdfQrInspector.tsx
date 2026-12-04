@@ -1,7 +1,7 @@
-import React, { useRef, useState } from 'react';
-import { ChevronLeft, ChevronRight, ScanSearch } from 'lucide-react';
-import type { QrBoundingBox } from '../types/qrdoc';
-import { pctBoxToPdfBox, type RenderedPageInfo } from '../lib/pdfQrEngine';
+import React, { useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, ScanSearch } from "lucide-react";
+import type { QrBoundingBox } from "../types/qrdoc";
+import { pctBoxToPdfBox, type RenderedPageInfo } from "../lib/pdfQrEngine";
 
 interface PdfQrInspectorProps {
   pages: RenderedPageInfo[];
@@ -16,7 +16,7 @@ interface PdfQrInspectorProps {
   isDetecting: boolean;
 }
 
-type DragMode = 'move' | 'resize' | null;
+type DragMode = "move" | "resize" | null;
 
 export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
   pages,
@@ -38,14 +38,15 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
     initialBox: QrBoundingBox;
   } | null>(null);
 
-  const currentPage = pages.find((p) => p.pageNumber === activePage) || pages[0];
+  const currentPage =
+    pages.find((p) => p.pageNumber === activePage) || pages[0];
   if (!currentPage) return null;
 
   const isBoxOnCurrentPage = box && box.pageNumber === currentPage.pageNumber;
 
   const handlePointerDown = (
     e: React.PointerEvent,
-    mode: 'move' | 'resize'
+    mode: "move" | "resize",
   ) => {
     if (!box) return;
     e.preventDefault();
@@ -68,17 +69,17 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
     const dyPct = (e.clientY - dragState.startY) / rect.height;
     const { initialBox } = dragState;
 
-    if (dragState.mode === 'move') {
+    if (dragState.mode === "move") {
       const updated = pctBoxToPdfBox(
         initialBox.xPct + dxPct,
         initialBox.yPct + dyPct,
         initialBox.sizePct,
         currentPage.pageNumber,
         currentPage.pageWidthPt,
-        currentPage.pageHeightPt
+        currentPage.pageHeightPt,
       );
       onBoxChange(updated);
-    } else if (dragState.mode === 'resize') {
+    } else if (dragState.mode === "resize") {
       const delta = Math.max(dxPct, dyPct);
       const updated = pctBoxToPdfBox(
         initialBox.xPct,
@@ -86,7 +87,7 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
         initialBox.sizePct + delta,
         currentPage.pageNumber,
         currentPage.pageWidthPt,
-        currentPage.pageHeightPt
+        currentPage.pageHeightPt,
       );
       onBoxChange(updated);
     }
@@ -103,7 +104,7 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
       0.13,
       currentPage.pageNumber,
       currentPage.pageWidthPt,
-      currentPage.pageHeightPt
+      currentPage.pageHeightPt,
     );
     onBoxChange(defaultBox);
   };
@@ -125,12 +126,12 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
                 disabled={activePage <= 1}
                 onClick={() => onPageChange(activePage - 1)}
                 className="p-1.5 text-slate-600 hover:text-slate-900 disabled:opacity-40 cursor-pointer"
-                aria-label="পূর্ববর্তী পৃষ্ঠা"
+                aria-label="Next Page"
               >
                 <ChevronLeft className="w-4 h-4" />
               </button>
               <span className="px-2 text-xs font-medium text-slate-700 tabular-nums whitespace-nowrap">
-                পৃষ্ঠা {activePage} / {pages.length}
+                Page {activePage} / {pages.length}
               </span>
               <button
                 type="button"
@@ -150,22 +151,22 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
               onClick={() => onToggleOverlay(false)}
               className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 !showNewQrOverlay
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              মূল কাগজ
+              Main document
             </button>
             <button
               type="button"
               onClick={() => onToggleOverlay(true)}
               className={`px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap shrink-0 cursor-pointer ${
                 showNewQrOverlay
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
+                  ? "bg-white text-slate-900 shadow-xs"
+                  : "text-slate-600 hover:text-slate-900"
               }`}
             >
-              নতুন QR প্রিভিউ
+              New QR preview
             </button>
           </div>
         </div>
@@ -177,7 +178,7 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
               onClick={placeDefaultBoxOnPage}
               className="px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
             >
-              এই পৃষ্ঠায় QR বসান
+              Place a QR code on this page
             </button>
           )}
           <button
@@ -187,7 +188,7 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors disabled:opacity-50 whitespace-nowrap shrink-0 cursor-pointer"
           >
             <ScanSearch className="w-3.5 h-3.5" />
-            {isDetecting ? 'খোঁজা হচ্ছে...' : 'পুনরায় QR খুঁজুন'}
+            {isDetecting ? "খোঁজা হচ্ছে..." : "পুনরায় QR খুঁজুন"}
           </button>
         </div>
       </div>
@@ -201,7 +202,7 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
           onPointerCancel={handlePointerUp}
           className="relative mx-auto bg-white border border-slate-300 shadow-xs select-none"
           style={{
-            maxWidth: '640px',
+            maxWidth: "640px",
             aspectRatio: `${currentPage.pageWidthPt} / ${currentPage.pageHeightPt}`,
           }}
         >
@@ -214,8 +215,8 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
 
           {isBoxOnCurrentPage && (
             <div
-              onPointerDown={(e) => handlePointerDown(e, 'move')}
-              title="টেনে QR এর অবস্থান পরিবর্তন করুন"
+              onPointerDown={(e) => handlePointerDown(e, "move")}
+              title="Change the position of the QR code by dragging it."
               style={{
                 left: `${box.xPct * 100}%`,
                 top: `${box.yPct * 100}%`,
@@ -224,8 +225,8 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
               }}
               className={`absolute cursor-move touch-none transition-shadow ${
                 showNewQrOverlay
-                  ? 'ring-2 ring-teal-600 bg-white'
-                  : 'ring-2 ring-teal-600 bg-teal-500/15'
+                  ? "ring-2 ring-teal-600 bg-white"
+                  : "ring-2 ring-teal-600 bg-teal-500/15"
               }`}
             >
               {showNewQrOverlay && newQrPreviewUrl && (
@@ -239,8 +240,8 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
 
               {/* Corner Resize Handle */}
               <div
-                onPointerDown={(e) => handlePointerDown(e, 'resize')}
-                title="আকার ছোট/বড় করুন"
+                onPointerDown={(e) => handlePointerDown(e, "resize")}
+                title="Adjust the size"
                 className="absolute -right-1.5 -bottom-1.5 w-3.5 h-3.5 bg-teal-700 border-2 border-white rounded-xs cursor-nwse-resize"
               />
             </div>
@@ -249,7 +250,8 @@ export const PdfQrInspector: React.FC<PdfQrInspectorProps> = ({
       </div>
 
       <p className="text-xs text-slate-500 px-1">
-        সবুজ বক্সটি টেনে অবস্থান বা কোণার হ্যান্ডেল দিয়ে QR কোডের আকার সূক্ষ্মভাবে ঠিক করতে পারবেন।
+        You can fine-tune the size of the QR code by dragging the green box or
+        using the corner handles.
       </p>
     </div>
   );

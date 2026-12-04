@@ -99,9 +99,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
         const result = await fetchDocumentForPrint(docId);
         if (cancelled) return;
         if (!result) {
-          setError(
-            "দুঃখিত, এই লিংকের বিপরীতে কোনো ডকুমেন্ট খুঁজে পাওয়া যায়নি।",
-          );
+          setError("Sorry, no document could be found for this link.");
           setLoading(false);
           return;
         }
@@ -111,7 +109,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
         if (cancelled) return;
         setPages(rendered);
         document.title =
-          result.metadata.fileName.replace(/\.pdf$/i, "") || "দস্তাবেজ প্রিন্ট";
+          result.metadata.fileName.replace(/\.pdf$/i, "") || "Print document";
 
         const params = new URLSearchParams(window.location.search);
         if (params.get("autoprint") === "1") {
@@ -127,7 +125,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
         if (!cancelled) {
           console.error(err);
           setError(
-            "ডকুমেন্ট লোড করতে সমস্যা হয়েছে। অনুগ্রহ করে পুনরায় চেষ্টা করুন।",
+            "There was an issue loading the document. Please try again.",
           );
         }
       } finally {
@@ -186,7 +184,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
     return (
       <div className="min-h-screen bg-[#f2fde8] flex items-center justify-center p-6">
         <div className="text-sm text-slate-700 font-medium">
-          ডকুমেন্ট লোড হচ্ছে...
+          Document loading...
         </div>
       </div>
     );
@@ -221,8 +219,9 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
           {iframePrintNotice && (
             <div className="w-full max-w-[794px] bg-white border border-dotted border-[#555555] rounded-[6px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
               <span>
-                প্রিভিউ ফ্রেমে ব্রাউজারের সরাসরি প্রিন্ট সীমিত থাকায় PDF ডাউনলোড
-                করা হয়েছে। সরাসরি প্রিন্ট করতে নতুন ট্যাবে খুলুন।
+                Due to limitations on direct printing from the browser within
+                the preview frame, a PDF has been downloaded. To print directly,
+                please open it in a new tab.
               </span>
               <div className="flex items-center gap-2 shrink-0">
                 {pdfBytes && (
@@ -234,7 +233,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
                     className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-[4px] font-medium cursor-pointer"
                   >
                     <Download className="w-3 h-3" />
-                    <span>পুনরায় ডাউনলোড</span>
+                    <span>Download again</span>
                   </button>
                 )}
                 <a
@@ -244,7 +243,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
                   className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#3680f7] hover:bg-[#2b73e8] text-white rounded-[4px] font-medium"
                 >
                   <ExternalLink className="w-3 h-3" />
-                  <span>নতুন ট্যাবে প্রিন্ট</span>
+                  <span>Print in a new tab</span>
                 </a>
               </div>
             </div>

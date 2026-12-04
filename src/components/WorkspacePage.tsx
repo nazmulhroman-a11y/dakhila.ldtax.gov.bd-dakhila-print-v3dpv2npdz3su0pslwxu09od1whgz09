@@ -1,5 +1,5 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { signInWithPopup, signOut, type User } from 'firebase/auth';
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { signInWithPopup, signOut, type User } from "firebase/auth";
 import {
   Check,
   Copy,
@@ -11,8 +11,8 @@ import {
   LogOut,
   Search,
   Trash2,
-} from 'lucide-react';
-import { auth, googleProvider } from '../lib/firebase';
+} from "lucide-react";
+import { auth, googleProvider } from "../lib/firebase";
 import {
   deleteProcessedDocument,
   ensureUserProfile,
@@ -20,7 +20,7 @@ import {
   generateSecureDocToken,
   saveProcessedDocument,
   subscribeUserDocuments,
-} from '../lib/documentStore';
+} from "../lib/documentStore";
 import {
   detectQrInPdf,
   generateQrPngDataUrl,
@@ -28,9 +28,9 @@ import {
   renderPdfPages,
   replaceQrInPdf,
   type RenderedPageInfo,
-} from '../lib/pdfQrEngine';
-import type { QrBoundingBox, QrDocumentRecord } from '../types/qrdoc';
-import { PdfQrInspector } from './PdfQrInspector';
+} from "../lib/pdfQrEngine";
+import type { QrBoundingBox, QrDocumentRecord } from "../types/qrdoc";
+import { PdfQrInspector } from "./PdfQrInspector";
 
 interface WorkspacePageProps {
   user: User | null;
@@ -46,19 +46,19 @@ function formatBytes(bytes: number): string {
 }
 
 function formatDateBn(date: Date | null): string {
-  if (!date) return 'এখনই';
-  return date.toLocaleDateString('bn-BD', {
-    day: 'numeric',
-    month: 'short',
-    year: 'numeric',
+  if (!date) return "এখনই";
+  return date.toLocaleDateString("bn-BD", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
   });
 }
 
 function triggerPdfDownload(bytes: Uint8Array, fileName: string) {
   const safeCopy = new Uint8Array(bytes);
-  const blob = new Blob([safeCopy], { type: 'application/pdf' });
+  const blob = new Blob([safeCopy], { type: "application/pdf" });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const a = document.createElement("a");
   a.href = url;
   a.download = fileName;
   document.body.appendChild(a);
@@ -75,8 +75,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Uploaded PDF state
-  const [fileName, setFileName] = useState<string>('');
-  const [originalPdfBytes, setOriginalPdfBytes] = useState<Uint8Array | null>(null);
+  const [fileName, setFileName] = useState<string>("");
+  const [originalPdfBytes, setOriginalPdfBytes] = useState<Uint8Array | null>(
+    null,
+  );
   const [pages, setPages] = useState<RenderedPageInfo[]>([]);
   const [activePage, setActivePage] = useState<number>(1);
   const [isParsing, setIsParsing] = useState<boolean>(false);
@@ -84,15 +86,17 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const [isDragging, setIsDragging] = useState<boolean>(false);
 
   // QR detection & configuration state
-  const [originalQrText, setOriginalQrText] = useState<string>('');
-  const [detectionNote, setDetectionNote] = useState<string>('');
+  const [originalQrText, setOriginalQrText] = useState<string>("");
+  const [detectionNote, setDetectionNote] = useState<string>("");
   const [box, setBox] = useState<QrBoundingBox | null>(null);
   const [pendingDocId, setPendingDocId] = useState<string>(() =>
-    generateSecureDocToken()
+    generateSecureDocToken(),
   );
-  const [linkMode, setLinkMode] = useState<'print-page' | 'custom'>('print-page');
-  const [customUrl, setCustomUrl] = useState<string>('');
-  const [newQrPreviewUrl, setNewQrPreviewUrl] = useState<string>('');
+  const [linkMode, setLinkMode] = useState<"print-page" | "custom">(
+    "print-page",
+  );
+  const [customUrl, setCustomUrl] = useState<string>("");
+  const [newQrPreviewUrl, setNewQrPreviewUrl] = useState<string>("");
   const [showNewQrOverlay, setShowNewQrOverlay] = useState<boolean>(true);
 
   // Processing & result state
@@ -110,15 +114,15 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   // Saved documents table state
   const [savedDocs, setSavedDocs] = useState<QrDocumentRecord[]>([]);
   const [docsLoading, setDocsLoading] = useState<boolean>(false);
-  const [searchQuery, setSearchQuery] = useState<string>('');
+  const [searchQuery, setSearchQuery] = useState<string>("");
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [downloadingDocId, setDownloadingDocId] = useState<string | null>(null);
   const [authBusy, setAuthBusy] = useState<boolean>(false);
 
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const origin = typeof window !== "undefined" ? window.location.origin : "";
   const generatedPrintUrl = `${origin}/dakhila-print/${pendingDocId}`;
   const effectiveTargetUrl =
-    linkMode === 'print-page' ? generatedPrintUrl : customUrl.trim();
+    linkMode === "print-page" ? generatedPrintUrl : customUrl.trim();
 
   // Generate live QR preview image whenever target URL changes
   useEffect(() => {
@@ -151,7 +155,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       (err) => {
         console.error(err);
         setDocsLoading(false);
-      }
+      },
     );
     return () => unsub();
   }, [authReady, user]);
@@ -164,7 +168,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         d.fileName.toLowerCase().includes(q) ||
         d.docId.toLowerCase().includes(q) ||
         d.originalQrText.toLowerCase().includes(q) ||
-        d.targetUrl.toLowerCase().includes(q)
+        d.targetUrl.toLowerCase().includes(q),
     );
   }, [savedDocs, searchQuery]);
 
@@ -173,11 +177,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     setStatusError(null);
     try {
       const cred = await signInWithPopup(auth, googleProvider);
-      await ensureUserProfile(cred.user.uid, cred.user.displayName || 'User');
+      await ensureUserProfile(cred.user.uid, cred.user.displayName || "User");
       return cred.user;
     } catch (err) {
       console.error(err);
-      setStatusError('Google সাইন-ইন সম্পন্ন করা যায়নি। পপ-আপ ব্লক থাকলে অনুমোদন দিন।');
+      setStatusError(
+        "Google sign-in could not be completed. If pop-ups are blocked, please allow them.",
+      );
       return null;
     } finally {
       setAuthBusy(false);
@@ -208,26 +214,33 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         setActivePage(detection.box.pageNumber);
         setOriginalQrText(detection.originalText);
         setDetectionNote(
-          `পৃষ্ঠা ${detection.box.pageNumber}-এ QR কোড স্বয়ংক্রিয়ভাবে শনাক্ত হয়েছে।`
+          `Page ${detection.box.pageNumber}-This QR code has been automatically detected.`,
         );
       } else {
-        setOriginalQrText('');
+        setOriginalQrText("");
         const first = rendered[0];
         if (first) {
           setBox(
-            pctBoxToPdfBox(0.45, 0.55, 0.13, 1, first.pageWidthPt, first.pageHeightPt)
+            pctBoxToPdfBox(
+              0.45,
+              0.55,
+              0.13,
+              1,
+              first.pageWidthPt,
+              first.pageHeightPt,
+            ),
           );
         } else {
           setBox(null);
         }
         setDetectionNote(
-          'স্বয়ংক্রিয় স্ক্যানে QR পাওয়া যায়নি—প্রিভিউতে সবুজ বক্সটি টেনে সঠিক স্থানে বসান।'
+          "No QR code found during the automatic scan—drag the green box in the preview to position it correctly.",
         );
       }
     } catch (err) {
       console.error(err);
       setStatusError(
-        'PDF ফাইলটি পড়া যায়নি। অনুগ্রহ করে একটি বৈধ ও আনলক করা PDF ফাইল আপলোড করুন।'
+        "The PDF file could not be read. Please upload a valid and unlocked PDF file.",
       );
       setPages([]);
       setOriginalPdfBytes(null);
@@ -240,12 +253,15 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
   const handleFileSelected = async (file: File | undefined) => {
     if (!file) return;
-    if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
-      setStatusError('অনুগ্রহ করে শুধুমাত্র PDF (.pdf) ফাইল আপলোড করুন।');
+    if (
+      file.type !== "application/pdf" &&
+      !file.name.toLowerCase().endsWith(".pdf")
+    ) {
+      setStatusError("Please upload only PDF (.pdf) files.");
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
-      setStatusError('সর্বোচ্চ ১০ মেগাবাইট পর্যন্ত PDF আপলোড করা যাবে।');
+      setStatusError("You can upload a PDF of up to 10 MB.");
       return;
     }
     const buf = await file.arrayBuffer();
@@ -255,13 +271,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const handleLoadSamplePdf = async () => {
     setStatusError(null);
     try {
-      const res = await fetch('/assets/aistudio/qr_sample_c726bd42.pdf');
-      if (!res.ok) throw new Error('নমুনা ফাইল পাওয়া যায়নি');
+      const res = await fetch("/assets/aistudio/qr_sample_c726bd42.pdf");
+      if (!res.ok) throw new Error("Sample file not found");
       const buf = await res.arrayBuffer();
-      await processLoadedPdf(new Uint8Array(buf), 'dakhila-sample.pdf');
+      await processLoadedPdf(new Uint8Array(buf), "dakhila-sample.pdf");
     } catch (err) {
       console.error(err);
-      setStatusError('নমুনা PDF লোড করা যায়নি।');
+      setStatusError("Sample file not found");
     }
   };
 
@@ -276,11 +292,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         setActivePage(detection.box.pageNumber);
         setOriginalQrText(detection.originalText);
         setDetectionNote(
-          `পৃষ্ঠা ${detection.box.pageNumber}-এ QR কোড পুনরায় শনাক্ত হয়েছে।`
+          `Page ${detection.box.pageNumber}This QR code has been detected again.`,
         );
       } else {
         setDetectionNote(
-          'স্বয়ংক্রিয়ভাবে শনাক্ত হয়নি—সবুজ বক্সটি ম্যানুয়ালি অবস্থান অনুযায়ী টেনে নিন।'
+          "Not automatically detected—manually drag the green box into position.",
         );
       }
     } finally {
@@ -291,11 +307,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!originalPdfBytes || !box) {
-      setStatusError('প্রথমে একটি PDF আপলোড করে QR অবস্থান নিশ্চিত করুন।');
+      setStatusError("First, upload a PDF and confirm the QR code's position.");
       return;
     }
     if (!effectiveTargetUrl) {
-      setStatusError('নতুন QR কোডের জন্য একটি বৈধ লিংক লিখুন।');
+      setStatusError("Enter a valid link for the new QR code.");
       return;
     }
 
@@ -314,19 +330,21 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
 
       const docId = pendingDocId;
       const finalTargetUrl =
-        linkMode === 'print-page' ? `${origin}/dakhila-print/${docId}` : customUrl.trim();
+        linkMode === "print-page"
+          ? `${origin}/dakhila-print/${docId}`
+          : customUrl.trim();
       const printUrl = `${origin}/dakhila-print/${docId}`;
 
       const updatedPdfBytes = await replaceQrInPdf(
         originalPdfBytes,
         box,
-        finalTargetUrl
+        finalTargetUrl,
       );
 
       await saveProcessedDocument({
         docId,
         ownerId: activeUser.uid,
-        fileName: fileName || 'document.pdf',
+        fileName: fileName || "document.pdf",
         originalQrText,
         targetUrl: finalTargetUrl,
         box,
@@ -334,8 +352,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
         updatedPdfBytes,
       });
 
-      const downloadName = fileName.toLowerCase().endsWith('.pdf')
-        ? fileName.replace(/\.pdf$/i, '-updated.pdf')
+      const downloadName = fileName.toLowerCase().endsWith(".pdf")
+        ? fileName.replace(/\.pdf$/i, "-updated.pdf")
         : `${fileName}-updated.pdf`;
 
       setCompletedResult({
@@ -353,7 +371,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       setStatusError(
         err instanceof Error
           ? err.message
-          : 'ডকুমেন্ট প্রসেস ও সংরক্ষণ করতে সমস্যা হয়েছে।'
+          : "There was an issue with processing and storing the document.",
       );
     } finally {
       setIsSubmitting(false);
@@ -364,7 +382,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     try {
       await navigator.clipboard.writeText(text);
       setCopiedId(id);
-      setTimeout(() => setCopiedId((prev) => (prev === id ? null : prev)), 2000);
+      setTimeout(
+        () => setCopiedId((prev) => (prev === id ? null : prev)),
+        2000,
+      );
     } catch {
       // ignore clipboard errors
     }
@@ -375,8 +396,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
     try {
       const fetched = await fetchDocumentForPrint(record.docId);
       if (fetched) {
-        const downloadName = record.fileName.toLowerCase().endsWith('.pdf')
-          ? record.fileName.replace(/\.pdf$/i, '-updated.pdf')
+        const downloadName = record.fileName.toLowerCase().endsWith(".pdf")
+          ? record.fileName.replace(/\.pdf$/i, "-updated.pdf")
           : `${record.fileName}-updated.pdf`;
         triggerPdfDownload(fetched.pdfBytes, downloadName);
       }
@@ -391,7 +412,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
       setConfirmDeleteId(null);
     } catch (err) {
       console.error(err);
-      setStatusError('ডকুমেন্ট মুছতে সমস্যা হয়েছে।');
+      setStatusError("ডকুমেন্ট মুছতে সমস্যা হয়েছে।");
     }
   };
 
@@ -412,25 +433,27 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               href="#upload"
               className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
             >
-              PDF আপলোড
+              PDF Upload
             </a>
             <a
               href="#documents"
               className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
             >
-              সংরক্ষিত তালিকা
+              Saved list
             </a>
             <a
               href="#deploy-guide"
               className="hover:text-slate-900 hover:underline underline-offset-4 whitespace-nowrap shrink-0"
             >
-              ডিপ্লয় নির্দেশিকা
+              Deployment Guide
             </a>
           </nav>
 
           <div className="flex items-center gap-3 shrink-0">
             {!authReady ? (
-              <span className="text-xs text-slate-500 whitespace-nowrap">লোড হচ্ছে...</span>
+              <span className="text-xs text-slate-500 whitespace-nowrap">
+                Loading...
+              </span>
             ) : user ? (
               <div className="flex items-center gap-3">
                 <span className="hidden sm:inline text-xs font-medium text-slate-600 truncate max-w-[160px]">
@@ -442,7 +465,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-200 rounded-lg hover:bg-slate-50 transition-colors whitespace-nowrap shrink-0 cursor-pointer"
                 >
                   <LogOut className="w-3.5 h-3.5" />
-                  <span>সাইন আউট</span>
+                  <span>Sign out</span>
                 </button>
               </div>
             ) : (
@@ -453,7 +476,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors disabled:opacity-60 whitespace-nowrap shrink-0 cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>{authBusy ? 'অপেক্ষা করুন...' : 'Google সাইন ইন'}</span>
+                <span>{authBusy ? "Please wait..." : "Google Sign in"}</span>
               </button>
             )}
           </div>
@@ -466,10 +489,12 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div className="space-y-1.5 max-w-2xl">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-slate-900">
-                PDF কাগজের QR কোড পরিবর্তন ও ভেরিফিকেশন পোর্টাল
+                QR Code Modification and Verification Portal for PDF Documents
               </h1>
               <p className="text-sm sm:text-base text-slate-600">
-                PDF আপলোড করলে সিস্টেম স্বয়ংক্রিয়ভাবে পুরোনো QR কোড খুঁজে নতুন প্রিন্ট-পেজ লিংকের QR বসিয়ে দেয় এবং Firebase-এ সংরক্ষণ করে।
+                When a PDF is uploaded, the system automatically locates the old
+                QR code, replaces it with a QR code linked to the new print
+                page, and saves it to Firebase.
               </p>
             </div>
 
@@ -480,7 +505,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               className="inline-flex items-center gap-2 px-4 py-2 text-xs font-medium text-teal-800 bg-teal-50 border border-teal-200 rounded-lg hover:bg-teal-100 transition-colors whitespace-nowrap shrink-0 self-start sm:self-auto cursor-pointer"
             >
               <FileText className="w-4 h-4" />
-              <span>নমুনা দাখিলা লোড করুন</span>
+              <span>Load sample entry</span>
             </button>
           </div>
 
@@ -509,8 +534,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 onClick={() => fileInputRef.current?.click()}
                 className={`border border-dashed rounded-xl p-6 text-center transition-colors cursor-pointer ${
                   isDragging
-                    ? 'border-teal-600 bg-teal-50/70'
-                    : 'border-slate-300 bg-white hover:border-slate-400'
+                    ? "border-teal-600 bg-teal-50/70"
+                    : "border-slate-300 bg-white hover:border-slate-400"
                 }`}
               >
                 <input
@@ -520,7 +545,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   onChange={(e) => {
                     const selected = e.target.files?.[0];
                     void handleFileSelected(selected);
-                    e.target.value = '';
+                    e.target.value = "";
                   }}
                   className="hidden"
                 />
@@ -530,11 +555,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   </div>
                   <div className="text-sm font-medium text-slate-900">
                     {fileName
-                      ? `নির্বাচিত ফাইল: ${fileName}`
-                      : 'PDF ফাইল এখানে ড্র্যাগ করুন অথবা ক্লিক করে নির্বাচন করুন'}
+                      ? `Selected file: ${fileName}`
+                      : "Drag a PDF file here, or click to select one."}
                   </div>
                   <div className="text-xs text-slate-500">
-                    সর্বোচ্চ ১০ MB · এক বা একাধিক পৃষ্ঠার যেকোনো PDF সমর্থিত
+                    Maximum 10 MB · Any PDF with one or more pages is supported
                   </div>
                 </div>
               </div>
@@ -542,7 +567,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               {/* Parsing Loader or Inspector */}
               {isParsing && (
                 <div className="bg-white border border-slate-200 rounded-xl p-10 text-center text-sm text-slate-600">
-                  PDF পৃষ্ঠা বিশ্লেষণ এবং QR কোড স্ক্যান করা হচ্ছে...
+                  Analyzing PDF pages and scanning QR codes...
                 </div>
               )}
 
@@ -570,57 +595,58 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
               >
                 <div className="space-y-1">
                   <h2 className="text-base font-semibold text-slate-900">
-                    QR কোড প্রতিস্থাপন সেটিংস
+                    QR Code replacement settings
                   </h2>
                   <p className="text-xs text-slate-500">
-                    {detectionNote || 'PDF আপলোড করলে পূর্বের QR তথ্য ও অবস্থান এখানে দেখাবে।'}
+                    {detectionNote ||
+                      "Once a PDF is uploaded, the previous QR information and location will be displayed here."}
                   </p>
                 </div>
 
                 {/* Detected Old QR Content */}
                 <div className="space-y-1.5">
                   <label className="block text-xs font-medium text-slate-700">
-                    পূর্বের শনাক্তকৃত QR লিংক / টেক্সট
+                    Previously identified QR link / text
                   </label>
                   <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 text-xs font-mono text-slate-700 break-all min-h-[38px] flex items-center">
-                    {originalQrText || 'কোনো পূর্বের QR টেক্সট পাওয়া যায়নি'}
+                    {originalQrText || "No previous QR text found"}
                   </div>
                 </div>
 
                 {/* Link Mode Selector */}
                 <div className="space-y-2">
                   <label className="block text-xs font-medium text-slate-700">
-                    নতুন QR কোডে কোন লিংক বসবে?
+                    Which link should be placed in the new QR code?
                   </label>
                   <div className="grid grid-cols-2 gap-1 bg-slate-100 p-1 rounded-lg">
                     <button
                       type="button"
-                      onClick={() => setLinkMode('print-page')}
+                      onClick={() => setLinkMode("print-page")}
                       className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                        linkMode === 'print-page'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                        linkMode === "print-page"
+                          ? "bg-white text-slate-900 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
-                      প্রিন্ট পেজ লিংক
+                      Print page link
                     </button>
                     <button
                       type="button"
-                      onClick={() => setLinkMode('custom')}
+                      onClick={() => setLinkMode("custom")}
                       className={`px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap cursor-pointer ${
-                        linkMode === 'custom'
-                          ? 'bg-white text-slate-900 shadow-xs'
-                          : 'text-slate-600 hover:text-slate-900'
+                        linkMode === "custom"
+                          ? "bg-white text-slate-900 shadow-xs"
+                          : "text-slate-600 hover:text-slate-900"
                       }`}
                     >
-                      কাস্টম লিংক
+                      Custom Link
                     </button>
                   </div>
 
-                  {linkMode === 'print-page' ? (
+                  {linkMode === "print-page" ? (
                     <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2.5 space-y-1">
                       <div className="text-xs text-slate-600">
-                        স্ক্যান করলে সরাসরি সিম্পল প্রিন্ট পেজে নিয়ে যাবে:
+                        Scanning will take you directly to a simple print page:
                       </div>
                       <div className="text-xs font-mono text-teal-800 break-all">
                         {generatedPrintUrl}
@@ -644,29 +670,33 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                     {newQrPreviewUrl ? (
                       <img
                         src={newQrPreviewUrl}
-                        alt="নতুন QR প্রিভিউ"
+                        alt="New QR preview"
                         className="w-full h-full object-contain"
                       />
                     ) : null}
                   </div>
                   <div className="space-y-1 text-xs text-slate-600">
-                    <div className="font-medium text-slate-900">নতুন QR প্রিভিউ</div>
+                    <div className="font-medium text-slate-900">
+                      New QR preview
+                    </div>
                     <div>
                       {box
                         ? `পৃষ্ঠা ${box.pageNumber} · X: ${Math.round(box.pdfX)}pt · Y: ${Math.round(box.pdfY)}pt · আকার: ${Math.round(box.pdfSize)}pt`
-                        : 'PDF আপলোডের পর অবস্থান নির্ধারিত হবে'}
+                        : "PDF আপলোডের পর অবস্থান নির্ধারিত হবে"}
                     </div>
                   </div>
                 </div>
 
                 <button
                   type="submit"
-                  disabled={!originalPdfBytes || !box || isSubmitting || isParsing}
+                  disabled={
+                    !originalPdfBytes || !box || isSubmitting || isParsing
+                  }
                   className="w-full py-2.5 px-4 bg-teal-700 hover:bg-teal-800 text-white text-sm font-medium rounded-lg transition-colors disabled:opacity-50 cursor-pointer"
                 >
                   {isSubmitting
-                    ? 'প্রসেস ও সংরক্ষণ হচ্ছে...'
-                    : 'সাবমিট ও QR পরিবর্তন করুন'}
+                    ? "Processing and saving..."
+                    : "Submit and change QR"}
                 </button>
               </form>
 
@@ -675,10 +705,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 <div className="bg-white border border-teal-300 rounded-xl p-6 space-y-4">
                   <div className="space-y-1">
                     <h3 className="text-base font-semibold text-slate-900">
-                      আপডেট সম্পন্ন ও Firebase-এ সংরক্ষিত
+                      Update complete and saved to Firebase
                     </h3>
                     <p className="text-xs text-slate-600">
-                      নিচ থেকে আপডেট হওয়া PDF ডাউনলোড করুন অথবা স্ক্যান লিংকের প্রিন্ট পেজ দেখুন।
+                      Download the updated PDF from below, or view the print
+                      page via the scan link.
                     </p>
                   </div>
 
@@ -688,13 +719,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                       onClick={() =>
                         triggerPdfDownload(
                           completedResult.pdfBytes,
-                          completedResult.fileName
+                          completedResult.fileName,
                         )
                       }
                       className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                     >
                       <Download className="w-3.5 h-3.5" />
-                      <span>আপডেটেড PDF ডাউনলোড</span>
+                      <span>Download updated PDF</span>
                     </button>
 
                     <button
@@ -703,13 +734,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                       className="inline-flex items-center justify-center gap-1.5 px-4 py-2 bg-[#337ab7] hover:bg-[#286090] text-white text-xs font-medium rounded-lg transition-colors whitespace-nowrap cursor-pointer"
                     >
                       <ExternalLink className="w-3.5 h-3.5" />
-                      <span>প্রিন্ট পেজ দেখুন</span>
+                      <span>View print page</span>
                     </button>
                   </div>
 
                   <div className="space-y-1.5 pt-1">
                     <div className="text-xs font-medium text-slate-700">
-                      নতুন QR স্ক্যান লিংক (প্রিন্ট পেজ):
+                      New QR scan link (print page):
                     </div>
                     <div className="flex items-center gap-2">
                       <input
@@ -721,19 +752,19 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                       <button
                         type="button"
                         onClick={() =>
-                          handleCopy(completedResult.printUrl, 'result-url')
+                          handleCopy(completedResult.printUrl, "result-url")
                         }
                         className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-medium bg-white border border-slate-200 rounded-lg hover:bg-slate-50 cursor-pointer shrink-0"
                       >
-                        {copiedId === 'result-url' ? (
+                        {copiedId === "result-url" ? (
                           <>
                             <Check className="w-3.5 h-3.5 text-teal-700" />
-                            <span>কপি হয়েছে</span>
+                            <span>Copied</span>
                           </>
                         ) : (
                           <>
                             <Copy className="w-3.5 h-3.5" />
-                            <span>কপি</span>
+                            <span>Copy</span>
                           </>
                         )}
                       </button>
@@ -750,10 +781,11 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="space-y-0.5">
               <h2 className="text-lg font-semibold text-slate-900">
-                সংরক্ষিত PDF ও QR ডকুমেন্ট
+                Saved PDF and QR documents
               </h2>
               <p className="text-xs text-slate-500">
-                Firebase Firestore-এ সংরক্ষিত আপনার সকল আপডেটেড ডকুমেন্টের তালিকা
+                A list of all your updated documents stored in Firebase
+                Firestore
               </p>
             </div>
 
@@ -764,7 +796,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="ফাইল বা লিংক দিয়ে খুঁজুন..."
+                  placeholder="Search using a file or link..."
                   className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-teal-600"
                 />
               </div>
@@ -774,7 +806,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           {!user ? (
             <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-3">
               <p className="text-sm text-slate-600">
-                সংরক্ষিত ডকুমেন্ট দেখতে এবং নতুন ডকুমেন্ট Firebase-এ সেভ করতে Google দিয়ে সাইন ইন করুন।
+                Sign in with Google to view saved documents and save new
+                documents to Firebase.
               </p>
               <button
                 type="button"
@@ -782,7 +815,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-medium text-white bg-teal-700 rounded-lg hover:bg-teal-800 transition-colors cursor-pointer"
               >
                 <LogIn className="w-3.5 h-3.5" />
-                <span>Google দিয়ে সাইন ইন</span>
+                <span>Sign in with Google</span>
               </button>
             </div>
           ) : docsLoading ? (
@@ -798,8 +831,8 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
             <div className="bg-white border border-slate-200 rounded-xl p-8 text-center space-y-2">
               <p className="text-sm text-slate-600">
                 {searchQuery
-                  ? 'খুঁজে পাওয়া যায়নি—অন্য শব্দ দিয়ে চেষ্টা করুন।'
-                  : 'এখনো কোনো আপডেটেড PDF সংরক্ষণ করা হয়নি। উপরে PDF আপলোড করে শুরু করুন।'}
+                  ? "Not found—try using different words."
+                  : "No updated PDF has been saved yet. Get started by uploading a PDF above."}
               </p>
             </div>
           ) : (
@@ -808,10 +841,10 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                 <table className="w-full text-left border-collapse">
                   <thead>
                     <tr className="border-b border-slate-200 bg-slate-50 text-xs font-medium text-slate-600">
-                      <th className="py-3 px-4">ডকুমেন্ট</th>
-                      <th className="py-3 px-4">QR লিংক</th>
-                      <th className="py-3 px-4">তথ্য</th>
-                      <th className="py-3 px-4 text-right">অ্যাকশন</th>
+                      <th className="py-3 px-4">Document</th>
+                      <th className="py-3 px-4">QR Link</th>
+                      <th className="py-3 px-4">Information</th>
+                      <th className="py-3 px-4 text-right">Action</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-200 text-xs">
@@ -836,13 +869,13 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                             </div>
                             {item.originalQrText && (
                               <div className="text-slate-400 truncate mt-0.5">
-                                পূর্বের: {item.originalQrText}
+                                Previous: {item.originalQrText}
                               </div>
                             )}
                           </td>
                           <td className="py-3 px-4 text-slate-600 tabular-nums whitespace-nowrap">
-                            {item.pageCount} পৃষ্ঠা · {formatBytes(item.fileSize)} ·{' '}
-                            {formatDateBn(item.createdAt)}
+                            {item.pageCount} Page · {formatBytes(item.fileSize)}{" "}
+                            · {formatDateBn(item.createdAt)}
                           </td>
                           <td className="py-3 px-4">
                             <div className="flex items-center justify-end gap-2">
@@ -852,7 +885,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-[#286090] bg-blue-50 rounded-md hover:bg-blue-100 whitespace-nowrap cursor-pointer"
                               >
                                 <ExternalLink className="w-3.5 h-3.5" />
-                                <span>প্রিন্ট পেজ</span>
+                                <span>Print Page</span>
                               </button>
 
                               <button
@@ -863,13 +896,17 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                               >
                                 <Download className="w-3.5 h-3.5" />
                                 <span>
-                                  {downloadingDocId === item.docId ? '...' : 'PDF'}
+                                  {downloadingDocId === item.docId
+                                    ? "..."
+                                    : "PDF"}
                                 </span>
                               </button>
 
                               <button
                                 type="button"
-                                onClick={() => handleCopy(itemPrintUrl, item.docId)}
+                                onClick={() =>
+                                  handleCopy(itemPrintUrl, item.docId)
+                                }
                                 className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-slate-100 rounded-md hover:bg-slate-200 whitespace-nowrap cursor-pointer"
                               >
                                 {copiedId === item.docId ? (
@@ -886,14 +923,14 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                                     onClick={() => handleDeleteSaved(item)}
                                     className="px-2 py-1 text-xs font-medium text-white bg-red-600 rounded-md hover:bg-red-700 cursor-pointer"
                                   >
-                                    নিশ্চিত
+                                    Sure
                                   </button>
                                   <button
                                     type="button"
                                     onClick={() => setConfirmDeleteId(null)}
                                     className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900 cursor-pointer"
                                   >
-                                    বাতিল
+                                    Cancel
                                   </button>
                                 </div>
                               ) : (
@@ -901,7 +938,7 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
                                   type="button"
                                   onClick={() => setConfirmDeleteId(item.docId)}
                                   className="p-1.5 text-slate-500 hover:text-red-600 rounded-md hover:bg-red-50 cursor-pointer"
-                                  aria-label="মুছুন"
+                                  aria-label="delete"
                                 >
                                   <Trash2 className="w-3.5 h-3.5" />
                                 </button>
@@ -924,35 +961,41 @@ export const WorkspacePage: React.FC<WorkspacePageProps> = ({
           className="bg-white border border-slate-200 rounded-xl p-6 space-y-4"
         >
           <h2 className="text-base font-semibold text-slate-900">
-            GitHub ও Vercel-এ ডিপ্লয় করার নির্দেশিকা
+            Guide to deploying on GitHub and Vercel
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 text-xs text-slate-600 leading-relaxed">
             <div className="space-y-1">
               <div className="font-semibold text-slate-900">
-                ০১. GitHub-এ কোড পুশ করুন
+                01. Push code to GitHub
               </div>
               <p>
-                প্রজেক্টের কোড একটি GitHub রিপোজিটরিতে পুশ করুন। সরাসরি প্রিন্ট রাউটিংয়ের জন্য{' '}
-                <span className="font-mono text-slate-800">vercel.json</span> ইতিমধ্যে যুক্ত করা আছে।
+                Push the project code to a GitHub repository. For routing, use
+                direct printing.{" "}
+                <span className="font-mono text-slate-800">vercel.json</span> It
+                has already been added.
               </p>
             </div>
             <div className="space-y-1">
               <div className="font-semibold text-slate-900">
-                ০২. Vercel দিয়ে ডিপ্লয় করুন
+                02. Deploy using Vercel
               </div>
               <p>
-                Vercel ড্যাশবোর্ড থেকে GitHub রিপোজিটরি ইম্পোর্ট করুন। Build command:{' '}
-                <span className="font-mono text-slate-800">npm run build</span> এবং Output:{' '}
+                Import the GitHub repository from the Vercel dashboard. Build
+                command:{" "}
+                <span className="font-mono text-slate-800">npm run build</span>{" "}
+                And Output:{" "}
                 <span className="font-mono text-slate-800">dist</span>।
               </p>
             </div>
             <div className="space-y-1">
               <div className="font-semibold text-slate-900">
-                ০৩. Firebase ডোমেইন অনুমোদন
+                ০৩. Firebase Domain Approval
               </div>
               <p>
-                ডিপ্লয় শেষে প্রাপ্ত <span className="font-mono text-slate-800">.vercel.app</span>{' '}
-                ডোমেইনটি Firebase Console → Authentication → Settings → Authorized domains-এ যোগ করুন।
+                Received after deployment{" "}
+                <span className="font-mono text-slate-800">.vercel.app</span>{" "}
+                Add the domain in Firebase Console → Authentication → Settings →
+                Authorized domains.
               </p>
             </div>
           </div>

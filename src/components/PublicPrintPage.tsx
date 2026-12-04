@@ -184,7 +184,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-[#eef4e2] flex items-center justify-center p-6">
+      <div className="min-h-screen bg-[#f2fde8] flex items-center justify-center p-6">
         <div className="text-sm text-slate-700 font-medium">
           ডকুমেন্ট লোড হচ্ছে...
         </div>
@@ -194,8 +194,8 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
 
   if (error || !metadata) {
     return (
-      <div className="min-h-screen bg-[#eef4e2] flex items-center justify-center p-6">
-        <div className="bg-white border border-[#cdd5c0] rounded-md p-6 max-w-md w-full text-center space-y-3">
+      <div className="min-h-screen bg-[#f2fde8] flex items-center justify-center p-6">
+        <div className="bg-white border border-dotted border-[#555555] rounded-[10px] p-6 max-w-md w-full text-center space-y-3">
           <p className="text-sm text-slate-800">
             {error || "ডকুমেন্ট পাওয়া যায়নি।"}
           </p>
@@ -205,63 +205,65 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
   }
 
   return (
-    <div className="print-sheet-wrapper min-h-screen bg-[#f2fde8] py-5 px-3 sm:px-6">
-      {/* Centered Single Print Button matching the uploaded image */}
-      <div className="no-print flex flex-col items-center gap-2.5 mb-4">
-        <button
-          type="button"
-          onClick={handlePrint}
-          className="dakhila-print-btn inline-flex items-center justify-center gap-2 px-6 py-1.5 text-[18px] leading-tight font-medium tracking-normal transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f4ea8]"
-        >
-          <PrinterIconSvg className="w-[22px] h-[22px] shrink-0" />
-          <span>প্রিন্ট</span>
-        </button>
+    <div className="print-sheet-wrapper dakhila-page-shell pt-10 pb-12 px-4">
+      <div className="w-[794px] mx-auto">
+        {/* Print Button Bar: centered on desktop, top-right on mobile viewport */}
+        <div className="no-print dakhila-btn-bar gap-2.5 mb-10">
+          <button
+            type="button"
+            onClick={handlePrint}
+            className="dakhila-print-btn inline-flex items-center justify-center gap-1.5 px-3.5 py-[3px] min-w-[78px] text-[14px] leading-snug font-medium tracking-normal transition-colors cursor-pointer select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1f4ea8]"
+          >
+            <PrinterIconSvg className="w-[15px] h-[15px] shrink-0" />
+            <span>প্রিন্ট</span>
+          </button>
 
-        {iframePrintNotice && (
-          <div className="max-w-[820px] w-full bg-white border border-[#cfd8c3] rounded-[4px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
-            <span>
-              প্রিভিউ ফ্রেমে ব্রাউজারের সরাসরি প্রিন্ট সীমিত থাকায় PDF ডাউনলোড
-              করা হয়েছে। সরাসরি প্রিন্ট করতে নতুন ট্যাবে খুলুন।
-            </span>
-            <div className="flex items-center gap-2 shrink-0">
-              {pdfBytes && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    downloadPdfFile(pdfBytes, getDownloadFileName())
-                  }
-                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-[4px] font-medium cursor-pointer"
+          {iframePrintNotice && (
+            <div className="w-full max-w-[794px] bg-white border border-dotted border-[#555555] rounded-[6px] px-4 py-2.5 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-700">
+              <span>
+                প্রিভিউ ফ্রেমে ব্রাউজারের সরাসরি প্রিন্ট সীমিত থাকায় PDF ডাউনলোড
+                করা হয়েছে। সরাসরি প্রিন্ট করতে নতুন ট্যাবে খুলুন।
+              </span>
+              <div className="flex items-center gap-2 shrink-0">
+                {pdfBytes && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadPdfFile(pdfBytes, getDownloadFileName())
+                    }
+                    className="inline-flex items-center gap-1 px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-[4px] font-medium cursor-pointer"
+                  >
+                    <Download className="w-3 h-3" />
+                    <span>পুনরায় ডাউনলোড</span>
+                  </button>
+                )}
+                <a
+                  href={getNewTabPrintUrl()}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#3680f7] hover:bg-[#2b73e8] text-white rounded-[4px] font-medium"
                 >
-                  <Download className="w-3 h-3" />
-                  <span>পুনরায় ডাউনলোড</span>
-                </button>
-              )}
-              <a
-                href={getNewTabPrintUrl()}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 px-2.5 py-1 bg-[#337ab7] hover:bg-[#286090] text-white rounded-[4px] font-medium"
-              >
-                <ExternalLink className="w-3 h-3" />
-                <span>নতুন ট্যাবে প্রিন্ট</span>
-              </a>
+                  <ExternalLink className="w-3 h-3" />
+                  <span>নতুন ট্যাবে প্রিন্ট</span>
+                </a>
+              </div>
             </div>
-          </div>
-        )}
-      </div>
+          )}
+        </div>
 
-      {/* Document Sheet Frame */}
-      <div className="print-paper-card max-w-[820px] mx-auto bg-white border border-[#cfd8c3] p-4 sm:p-7">
-        <div className="space-y-6">
-          {pages.map((page) => (
-            <div key={page.pageNumber} className="print-page-break w-full">
-              <img
-                src={page.dataUrl}
-                alt={`${metadata.fileName} - পৃষ্ঠা ${page.pageNumber}`}
-                className="w-full h-auto block"
-              />
-            </div>
-          ))}
+        {/* Fixed-width Non-Responsive A4 Document Sheet */}
+        <div className="print-paper-card dakhila-paper-sheet">
+          <div>
+            {pages.map((page) => (
+              <div key={page.pageNumber} className="print-page-break w-full">
+                <img
+                  src={page.dataUrl}
+                  alt={`${metadata.fileName} - পৃষ্ঠা ${page.pageNumber}`}
+                  className="w-full h-auto block"
+                />
+              </div>
+            ))}
+          </div>
         </div>
       </div>
     </div>

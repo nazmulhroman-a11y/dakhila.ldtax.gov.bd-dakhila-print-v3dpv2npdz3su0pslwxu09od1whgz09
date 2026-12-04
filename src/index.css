@@ -25,12 +25,12 @@
     "SolaimanLipi", "Kalpurush", "Noto Serif Bengali", "Hind Siliguri", serif;
   background-color: #3680f7;
   border-style: solid;
-  border-width: 3px;
+  border-width: 2px;
   border-top-color: #4d94ff;
   border-left-color: #4d94ff;
   border-right-color: #1f4ea8;
   border-bottom-color: #1f4ea8;
-  border-radius: 7px;
+  border-radius: 5px;
   color: #ffffff;
 }
 
@@ -43,6 +43,40 @@
   border-left-color: #1f4ea8;
   border-right-color: #4d94ff;
   border-bottom-color: #4d94ff;
+}
+
+.dakhila-page-shell {
+  min-width: 826px;
+  width: 100%;
+  min-height: 100vh;
+  background-color: #f2fde8;
+}
+
+.dakhila-paper-sheet {
+  width: 794px;
+  background-color: #ffffff;
+  border: 1px dotted #555555;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.dakhila-btn-bar {
+  width: 794px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+@media (max-width: 825px) {
+  .dakhila-page-shell {
+    padding-top: 4px !important;
+  }
+
+  .dakhila-btn-bar {
+    width: calc(100vw - 32px);
+    align-items: flex-end;
+    padding-right: 12px;
+  }
 }
 
 @media print {
@@ -64,6 +98,8 @@
 
   .print-sheet-wrapper {
     background: #ffffff !important;
+    min-width: 0 !important;
+    width: 100% !important;
     padding: 0 !important;
     margin: 0 !important;
     min-height: auto !important;
@@ -71,6 +107,7 @@
 
   .print-paper-card {
     border: none !important;
+    border-radius: 0 !important;
     box-shadow: none !important;
     margin: 0 auto !important;
     padding: 0 !important;

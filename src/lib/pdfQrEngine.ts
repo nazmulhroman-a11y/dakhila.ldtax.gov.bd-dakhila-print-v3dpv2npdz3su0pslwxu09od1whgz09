@@ -1,15 +1,16 @@
-import * as pdfjsLib from 'pdfjs-dist';
-import pdfWorkerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import jsQR from 'jsqr';
-import QRCode from 'qrcode';
-import { PDFDocument, rgb } from 'pdf-lib';
-import type { QrBoundingBox, QrDetectionResult } from '../types/qrdoc';
+import * as pdfjsLib from "pdfjs-dist";
+import pdfWorkerUrl from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import jsQR from "jsqr";
+import QRCode from "qrcode";
+import { PDFDocument, rgb } from "pdf-lib";
+import type { QrBoundingBox, QrDetectionResult } from "../types/qrdoc";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = pdfWorkerUrl;
 
 export interface RenderedPageInfo {
   pageNumber: number;
   dataUrl: string;
+  croppedDataUrl?: string;
   widthPx: number;
   heightPx: number;
   pageWidthPt: number;
@@ -21,11 +22,119 @@ function getSafePdfBytes(bytes: Uint8Array): Uint8Array {
 }
 
 /**
+ * Crops solid white outer margins from a rendered PDF canvas so the inner
+ * document border sits directly at the image edge (used for screen display only).
+ */
+function trimCanvasWhiteMargins(
+  sourceCanvas: HTMLCanvasElement,
+): string | undefined {
+  const ctx = sourceCanvas.getContext("2d", { willReadFrequently: true });
+  if (!ctx) return undefined;
+
+  const w = sourceCanvas.width;
+  const h = sourceCanvas.height;
+  const { data } = ctx.getImageData(0, 0, w, h);
+  const threshold = 242;
+
+  const isInk = (idx: number) =>
+    data[idx] < threshold ||
+    data[idx + 1] < threshold ||
+    data[idx + 2] < threshold;
+
+  let top = 0;
+  for (let y = 0; y < h; y++) {
+    let count = 0;
+    const rowOffset = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      if (isInk(rowOffset + x * 4)) {
+        count++;
+        if (count >= 2) break;
+      }
+    }
+    if (count >= 2) {
+      top = y;
+      break;
+    }
+  }
+
+  let bottom = h - 1;
+  for (let y = h - 1; y >= top; y--) {
+    let count = 0;
+    const rowOffset = y * w * 4;
+    for (let x = 0; x < w; x++) {
+      if (isInk(rowOffset + x * 4)) {
+        count++;
+        if (count >= 2) break;
+      }
+    }
+    if (count >= 2) {
+      bottom = y;
+      break;
+    }
+  }
+
+  let left = 0;
+  for (let x = 0; x < w; x++) {
+    let count = 0;
+    for (let y = top; y <= bottom; y++) {
+      if (isInk((y * w + x) * 4)) {
+        count++;
+        if (count >= 2) break;
+      }
+    }
+    if (count >= 2) {
+      left = x;
+      break;
+    }
+  }
+
+  let right = w - 1;
+  for (let x = w - 1; x >= left; x--) {
+    let count = 0;
+    for (let y = top; y <= bottom; y++) {
+      if (isInk((y * w + x) * 4)) {
+        count++;
+        if (count >= 2) break;
+      }
+    }
+    if (count >= 2) {
+      right = x;
+      break;
+    }
+  }
+
+  const hasTrim = left > 4 || top > 4 || right < w - 5 || bottom < h - 5;
+  const pad = 1;
+  const sx = Math.max(0, left - pad);
+  const sy = Math.max(0, top - pad);
+  const ex = Math.min(w - 1, right + pad);
+  const ey = Math.min(h - 1, bottom + pad);
+  const cw = ex - sx + 1;
+  const ch = ey - sy + 1;
+
+  if (!hasTrim || cw < w * 0.25 || ch < h * 0.25) {
+    return undefined;
+  }
+
+  const out = document.createElement("canvas");
+  out.width = cw;
+  out.height = ch;
+  const outCtx = out.getContext("2d");
+  if (!outCtx) return undefined;
+
+  outCtx.fillStyle = "#ffffff";
+  outCtx.fillRect(0, 0, cw, ch);
+  outCtx.drawImage(sourceCanvas, sx, sy, cw, ch, 0, 0, cw, ch);
+  return out.toDataURL("image/png");
+}
+
+/**
  * Renders all pages of a PDF to high-DPI PNG data URLs for viewing and printing.
  */
 export async function renderPdfPages(
   pdfBytes: Uint8Array,
-  scale = 2.2
+  scale = 2.2,
+  trimOuterMargins = false,
 ): Promise<RenderedPageInfo[]> {
   const loadingTask = pdfjsLib.getDocument({ data: getSafePdfBytes(pdfBytes) });
   const pdf = await loadingTask.promise;
@@ -35,14 +144,14 @@ export async function renderPdfPages(
     const page = await pdf.getPage(i);
     const baseViewport = page.getViewport({ scale: 1 });
     const viewport = page.getViewport({ scale });
-    const canvas = document.createElement('canvas');
+    const canvas = document.createElement("canvas");
     canvas.width = Math.round(viewport.width);
     canvas.height = Math.round(viewport.height);
-    const ctx = canvas.getContext('2d', { willReadFrequently: true });
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) {
-      throw new Error('Canvas 2D context unavailable');
+      throw new Error("Canvas 2D context unavailable");
     }
-    ctx.fillStyle = '#ffffff';
+    ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, canvas.width, canvas.height);
 
     await page.render({
@@ -51,9 +160,15 @@ export async function renderPdfPages(
       canvas,
     }).promise;
 
+    const fullDataUrl = canvas.toDataURL("image/png");
+    const croppedDataUrl = trimOuterMargins
+      ? trimCanvasWhiteMargins(canvas)
+      : undefined;
+
     pages.push({
       pageNumber: i,
-      dataUrl: canvas.toDataURL('image/png'),
+      dataUrl: fullDataUrl,
+      croppedDataUrl,
       widthPx: canvas.width,
       heightPx: canvas.height,
       pageWidthPt: baseViewport.width,
@@ -74,11 +189,14 @@ export function pctBoxToPdfBox(
   sizePct: number,
   pageNumber: number,
   pageWidthPt: number,
-  pageHeightPt: number
+  pageHeightPt: number,
 ): QrBoundingBox {
   const clampedSizePct = Math.max(0.03, Math.min(0.6, sizePct));
   const clampedXPct = Math.max(0, Math.min(1 - clampedSizePct, xPct));
-  const maxYPct = Math.max(0, 1 - (clampedSizePct * pageWidthPt) / pageHeightPt);
+  const maxYPct = Math.max(
+    0,
+    1 - (clampedSizePct * pageWidthPt) / pageHeightPt,
+  );
   const clampedYPct = Math.max(0, Math.min(maxYPct, yPct));
 
   const pdfSize = clampedSizePct * pageWidthPt;
@@ -104,11 +222,11 @@ function scanCanvasRegionWithJsQr(
   sx: number,
   sy: number,
   sw: number,
-  sh: number
+  sh: number,
 ) {
   const imageData = ctx.getImageData(sx, sy, sw, sh);
   const code = jsQR(imageData.data, sw, sh, {
-    inversionAttempts: 'attemptBoth',
+    inversionAttempts: "attemptBoth",
   });
   if (!code) return null;
 
@@ -143,7 +261,9 @@ function scanCanvasRegionWithJsQr(
  * Automatically scans every page of the PDF at high resolution using full-page and overlapping
  * tile passes to locate any QR code with pixel accuracy.
  */
-export async function detectQrInPdf(pdfBytes: Uint8Array): Promise<QrDetectionResult> {
+export async function detectQrInPdf(
+  pdfBytes: Uint8Array,
+): Promise<QrDetectionResult> {
   const loadingTask = pdfjsLib.getDocument({ data: getSafePdfBytes(pdfBytes) });
   const pdf = await loadingTask.promise;
 
@@ -155,13 +275,13 @@ export async function detectQrInPdf(pdfBytes: Uint8Array): Promise<QrDetectionRe
       const baseViewport = page.getViewport({ scale: 1 });
       const viewport = page.getViewport({ scale: scanScale });
 
-      const canvas = document.createElement('canvas');
+      const canvas = document.createElement("canvas");
       canvas.width = Math.round(viewport.width);
       canvas.height = Math.round(viewport.height);
-      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      const ctx = canvas.getContext("2d", { willReadFrequently: true });
       if (!ctx) continue;
 
-      ctx.fillStyle = '#ffffff';
+      ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       await page.render({
@@ -182,13 +302,13 @@ export async function detectQrInPdf(pdfBytes: Uint8Array): Promise<QrDetectionRe
           W,
           H,
           baseViewport.width,
-          baseViewport.height
+          baseViewport.height,
         );
         return {
           found: true,
           originalText: fullHit.data,
           box,
-          method: 'full-scan',
+          method: "full-scan",
         };
       }
 
@@ -201,9 +321,21 @@ export async function detectQrInPdf(pdfBytes: Uint8Array): Promise<QrDetectionRe
 
         for (let row = 0; row < grid; row++) {
           for (let col = 0; col < grid; col++) {
-            const sx = Math.max(0, Math.min(W - tileW, Math.round(col * stepX)));
-            const sy = Math.max(0, Math.min(H - tileH, Math.round(row * stepY)));
-            const hit = scanCanvasRegionWithJsQr(ctx, sx, sy, Math.min(tileW, W - sx), Math.min(tileH, H - sy));
+            const sx = Math.max(
+              0,
+              Math.min(W - tileW, Math.round(col * stepX)),
+            );
+            const sy = Math.max(
+              0,
+              Math.min(H - tileH, Math.round(row * stepY)),
+            );
+            const hit = scanCanvasRegionWithJsQr(
+              ctx,
+              sx,
+              sy,
+              Math.min(tileW, W - sx),
+              Math.min(tileH, H - sy),
+            );
             if (hit) {
               const box = buildBoxFromHit(
                 hit,
@@ -211,13 +343,13 @@ export async function detectQrInPdf(pdfBytes: Uint8Array): Promise<QrDetectionRe
                 W,
                 H,
                 baseViewport.width,
-                baseViewport.height
+                baseViewport.height,
               );
               return {
                 found: true,
                 originalText: hit.data,
                 box,
-                method: 'tile-scan',
+                method: "tile-scan",
               };
             }
           }
@@ -227,9 +359,9 @@ export async function detectQrInPdf(pdfBytes: Uint8Array): Promise<QrDetectionRe
 
     return {
       found: false,
-      originalText: '',
+      originalText: "",
       box: null,
-      method: 'none',
+      method: "none",
     };
   } finally {
     await loadingTask.destroy();
@@ -242,7 +374,7 @@ function buildBoxFromHit(
   canvasWidth: number,
   canvasHeight: number,
   pageWidthPt: number,
-  pageHeightPt: number
+  pageHeightPt: number,
 ): QrBoundingBox {
   const rawW = hit.maxX - hit.minX;
   const rawH = hit.maxY - hit.minY;
@@ -261,26 +393,36 @@ function buildBoxFromHit(
   const yPct = topPx / canvasHeight;
   const sizePct = paddedSize / canvasWidth;
 
-  return pctBoxToPdfBox(xPct, yPct, sizePct, pageNumber, pageWidthPt, pageHeightPt);
+  return pctBoxToPdfBox(
+    xPct,
+    yPct,
+    sizePct,
+    pageNumber,
+    pageWidthPt,
+    pageHeightPt,
+  );
 }
 
 /**
  * Generates a crisp PNG QR code data URL for preview or PDF embedding.
  */
-export async function generateQrPngDataUrl(text: string, width = 640): Promise<string> {
+export async function generateQrPngDataUrl(
+  text: string,
+  width = 640,
+): Promise<string> {
   return QRCode.toDataURL(text, {
-    errorCorrectionLevel: 'M',
+    errorCorrectionLevel: "M",
     margin: 1,
     width,
     color: {
-      dark: '#000000',
-      light: '#FFFFFF',
+      dark: "#000000",
+      light: "#FFFFFF",
     },
   });
 }
 
 function dataUrlToUint8Array(dataUrl: string): Uint8Array {
-  const base64 = dataUrl.split(',')[1] || '';
+  const base64 = dataUrl.split(",")[1] || "";
   const binary = atob(base64);
   const len = binary.length;
   const bytes = new Uint8Array(len);
@@ -297,11 +439,14 @@ function dataUrlToUint8Array(dataUrl: string): Uint8Array {
 export async function replaceQrInPdf(
   originalPdfBytes: Uint8Array,
   placement: QrBoundingBox,
-  targetUrl: string
+  targetUrl: string,
 ): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.load(getSafePdfBytes(originalPdfBytes));
   const pages = pdfDoc.getPages();
-  const pageIndex = Math.max(0, Math.min(pages.length - 1, placement.pageNumber - 1));
+  const pageIndex = Math.max(
+    0,
+    Math.min(pages.length - 1, placement.pageNumber - 1),
+  );
   const page = pages[pageIndex];
 
   const cropBox = page.getCropBox();

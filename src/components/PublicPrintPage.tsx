@@ -107,7 +107,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
         }
         setMetadata(result.metadata);
         setPdfBytes(result.pdfBytes);
-        const rendered = await renderPdfPages(result.pdfBytes, 2.4);
+        const rendered = await renderPdfPages(result.pdfBytes, 2.4, true);
         if (cancelled) return;
         setPages(rendered);
         document.title =
@@ -253,13 +253,21 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
 
         {/* Fixed-width Non-Responsive A4 Document Sheet */}
         <div className="print-paper-card dakhila-paper-sheet">
-          <div>
+          <div className="space-y-6 print:space-y-0">
             {pages.map((page) => (
-              <div key={page.pageNumber} className="print-page-break w-full">
+              <div
+                key={page.pageNumber}
+                className="print-page-break dakhila-page-frame w-full"
+              >
+                <img
+                  src={page.croppedDataUrl || page.dataUrl}
+                  alt={`${metadata.fileName} - পৃষ্ঠা ${page.pageNumber}`}
+                  className="screen-only-img w-full h-auto"
+                />
                 <img
                   src={page.dataUrl}
                   alt={`${metadata.fileName} - পৃষ্ঠা ${page.pageNumber}`}
-                  className="w-full h-auto block"
+                  className="print-only-img w-full h-auto"
                 />
               </div>
             ))}

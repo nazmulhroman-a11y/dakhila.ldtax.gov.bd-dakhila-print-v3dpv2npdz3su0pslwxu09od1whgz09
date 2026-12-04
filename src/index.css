@@ -54,10 +54,21 @@
 
 .dakhila-paper-sheet {
   width: 794px;
-  background-color: #ffffff;
-  border: 1px dotted #555555;
+  background-color: transparent;
+}
+
+.dakhila-page-frame {
   border-radius: 10px;
   overflow: hidden;
+  background-color: #ffffff;
+}
+
+.screen-only-img {
+  display: block;
+}
+
+.print-only-img {
+  display: none;
 }
 
 .dakhila-btn-bar {
@@ -92,8 +103,13 @@
     padding: 0 !important;
   }
 
-  .no-print {
+  .no-print,
+  .screen-only-img {
     display: none !important;
+  }
+
+  .print-only-img {
+    display: block !important;
   }
 
   .print-sheet-wrapper {
@@ -113,6 +129,12 @@
     padding: 0 !important;
     width: 100% !important;
     max-width: none !important;
+    background: #ffffff !important;
+  }
+
+  .dakhila-page-frame {
+    border-radius: 0 !important;
+    margin: 0 !important;
   }
 
   .print-page-break {

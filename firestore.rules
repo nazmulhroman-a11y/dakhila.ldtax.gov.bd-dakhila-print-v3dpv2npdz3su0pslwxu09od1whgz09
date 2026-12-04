@@ -1,0 +1,168 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Startup connection check document
+    match /test/connection {
+      allow get: if true;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidDocToken(id) {
+      return id is string && id.size() >= 12 && id.size() <= 64 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidChunkId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 3 && id.matches('^[0-9]+$');
+    }
+
+    function isOwner(uid) {
+      return isVerifiedUser() && request.auth.uid == uid;
+    }
+
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 120
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidDocument(data, docId) {
+      return data.keys().hasAll([
+          'docId', 'ownerId', 'fileName', 'originalQrText', 'targetUrl',
+          'qrPage', 'qrX', 'qrY', 'qrSize', 'pageCount', 'fileSize',
+          'chunkCount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'docId', 'ownerId', 'fileName', 'originalQrText', 'targetUrl',
+          'qrPage', 'qrX', 'qrY', 'qrSize', 'pageCount', 'fileSize',
+          'chunkCount', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.docId is string && data.docId == docId && isValidDocToken(data.docId)
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.fileName is string && data.fileName.size() >= 1 && data.fileName.size() <= 200
+        && data.originalQrText is string && data.originalQrText.size() <= 2000
+        && data.targetUrl is string && data.targetUrl.size() >= 1 && data.targetUrl.size() <= 2048
+        && data.qrPage is int && data.qrPage >= 1 && data.qrPage <= 500
+        && data.qrX is number && data.qrX >= 0 && data.qrX <= 10000
+        && data.qrY is number && data.qrY >= 0 && data.qrY <= 10000
+        && data.qrSize is number && data.qrSize >= 10 && data.qrSize <= 5000
+        && data.pageCount is int && data.pageCount >= 1 && data.pageCount <= 500
+        && data.fileSize is int && data.fileSize >= 1 && data.fileSize <= 15000000
+        && data.chunkCount is int && data.chunkCount >= 1 && data.chunkCount <= 30
+        && data.status is string && data.status in ['active', 'archived']
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChunk(data, chunkId) {
+      return data.keys().hasAll(['index', 'ownerId', 'data', 'createdAt'])
+        && data.keys().hasOnly(['index', 'ownerId', 'data', 'createdAt'])
+        && isValidChunkId(chunkId)
+        && data.index is int && data.index >= 0 && data.index < 30
+        && string(data.index) == chunkId
+        && data.ownerId is string && data.ownerId == request.auth.uid && isValidId(data.ownerId)
+        && data.data is string && data.data.size() >= 1 && data.data.size() <= 650000
+        && data.createdAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUser(incoming(), userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    match /documents/{docId} {
+      // Single-doc get allowed by unguessable high-entropy docId for QR scan print page
+      allow get: if isValidDocToken(docId);
+      // List strictly scoped to authenticated owner's own records
+      allow list: if isVerifiedUser() && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidDocToken(docId)
+        && isValidDocument(incoming(), docId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidDocToken(docId)
+        && existing().ownerId == request.auth.uid
+        && isValidDocument(incoming(), docId)
+        && incoming().ownerId == existing().ownerId
+        && incoming().docId == existing().docId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          (incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly(['fileName', 'updatedAt'])) ||
+          (incoming().diff(existing()).affectedKeys().hasOnly([
+            'targetUrl', 'qrPage', 'qrX', 'qrY', 'qrSize', 'fileSize', 'chunkCount', 'updatedAt'
+          ]))
+        );
+      allow delete: if isVerifiedUser()
+        && isValidDocToken(docId)
+        && existing().ownerId == request.auth.uid;
+
+      match /chunks/{chunkId} {
+        // Single-chunk get allowed by exact docId + chunk index for rendering scanned PDF
+        allow get: if isValidDocToken(docId) && isValidChunkId(chunkId);
+        allow list: if false;
+        allow create: if isVerifiedUser()
+          && isValidDocToken(docId)
+          && isValidChunkId(chunkId)
+          && isValidChunk(incoming(), chunkId)
+          && incoming().createdAt == request.time
+          && getAfter(/databases/$(database)/documents/documents/$(docId)).data.ownerId == request.auth.uid;
+        allow update: if isVerifiedUser()
+          && isValidDocToken(docId)
+          && isValidChunkId(chunkId)
+          && existing().ownerId == request.auth.uid
+          && isValidChunk(incoming(), chunkId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['data'])
+          && incoming().ownerId == existing().ownerId
+          && incoming().index == existing().index
+          && incoming().createdAt == existing().createdAt
+          && get(/databases/$(database)/documents/documents/$(docId)).data.ownerId == request.auth.uid;
+        allow delete: if isVerifiedUser()
+          && isValidDocToken(docId)
+          && isValidChunkId(chunkId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

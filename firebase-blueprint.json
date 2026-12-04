@@ -1,0 +1,161 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace user profile stored privately per user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "QrDocument": {
+      "title": "QrDocument",
+      "description": "Metadata and QR replacement geometry for an uploaded PDF document.",
+      "type": "object",
+      "properties": {
+        "docId": {
+          "type": "string",
+          "minLength": 12,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fileName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "originalQrText": {
+          "type": "string",
+          "minLength": 0,
+          "maxLength": 2000
+        },
+        "targetUrl": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 2048
+        },
+        "qrPage": {
+          "type": "integer"
+        },
+        "qrX": {
+          "type": "number"
+        },
+        "qrY": {
+          "type": "number"
+        },
+        "qrSize": {
+          "type": "number"
+        },
+        "pageCount": {
+          "type": "integer"
+        },
+        "fileSize": {
+          "type": "integer"
+        },
+        "chunkCount": {
+          "type": "integer"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["active", "archived"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "docId",
+        "ownerId",
+        "fileName",
+        "originalQrText",
+        "targetUrl",
+        "qrPage",
+        "qrX",
+        "qrY",
+        "qrSize",
+        "pageCount",
+        "fileSize",
+        "chunkCount",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PdfChunk": {
+      "title": "PdfChunk",
+      "description": "Base64-encoded binary slice of an updated PDF document.",
+      "type": "object",
+      "properties": {
+        "index": {
+          "type": "integer"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "data": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 650000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["index", "ownerId", "data", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private user workspace metadata scoped strictly to the owning user."
+    },
+    "/documents/{docId}": {
+      "schema": {
+        "$ref": "#/entities/QrDocument"
+      },
+      "description": "Processed PDF document records with updated QR target URL and coordinates."
+    },
+    "/documents/{docId}/chunks/{chunkId}": {
+      "schema": {
+        "$ref": "#/entities/PdfChunk"
+      },
+      "description": "Ordered base64 binary chunks of the updated PDF file."
+    }
+  }
+}

@@ -1,0 +1,8 @@
+{
+  "name": "QRDoc Studio",
+  "description": "PDF ডকুমেন্টের QR কোড পরিবর্তন, নতুন ভেরিফিকেশন লিংক সংযুক্তি এবং প্রিন্ট পোর্টাল।",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

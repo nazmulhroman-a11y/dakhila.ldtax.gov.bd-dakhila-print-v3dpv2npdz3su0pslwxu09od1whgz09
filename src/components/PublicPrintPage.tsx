@@ -195,7 +195,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
       <div className="min-h-screen bg-[#f2fde8] flex items-center justify-center p-6">
         <div className="bg-white border border-dotted border-[#555555] rounded-[10px] p-6 max-w-md w-full text-center space-y-3">
           <p className="text-sm text-slate-800">
-            {error || "ডকুমেন্ট পাওয়া যায়নি।"}
+            {error || "Document not found."}
           </p>
         </div>
       </div>
@@ -260,12 +260,12 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
               >
                 <img
                   src={page.croppedDataUrl || page.dataUrl}
-                  alt={`${metadata.fileName} - পৃষ্ঠা ${page.pageNumber}`}
+                  alt={`${metadata.fileName} - Page ${page.pageNumber}`}
                   className="screen-only-img w-full h-auto"
                 />
                 <img
                   src={page.dataUrl}
-                  alt={`${metadata.fileName} - পৃষ্ঠা ${page.pageNumber}`}
+                  alt={`${metadata.fileName} - Page ${page.pageNumber}`}
                   className="print-only-img w-full h-auto"
                 />
               </div>

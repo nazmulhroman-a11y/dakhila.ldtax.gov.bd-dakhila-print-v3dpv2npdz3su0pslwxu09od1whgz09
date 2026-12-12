@@ -183,9 +183,7 @@ export const PublicPrintPage: React.FC<PublicPrintPageProps> = ({ docId }) => {
   if (loading) {
     return (
       <div className="min-h-screen bg-[#f2fde8] flex items-center justify-center p-6">
-        <div className="text-sm text-slate-700 font-medium">
-          Document loading...
-        </div>
+        <div className="text-sm text-slate-700 font-medium"></div>
       </div>
     );
   }
